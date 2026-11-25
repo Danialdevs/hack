@@ -1,23 +1,5 @@
 <?php
-require '../includes/db.php';
-header('Content-Type: application/json');
-
-$eventId = $_GET['id'] ?? null;
-
-if (!$eventId) {
-    echo json_encode(['error' => 'Event ID required']);
-    exit;
-}
-
-$teams = R::findAll('teams', 'event_id = ?', [$eventId]);
-$data = [];
-
-foreach ($teams as $team) {
-    $globalScore = (int) R::getCell("SELECT SUM(score) FROM scores WHERE team_id = ?", [$team->id]);
-    $data[] = [
-        'team_id' => $team->id,
-        'global_score' => $globalScore
-    ];
-}
-
-echo json_encode($data);
+// Отключено: жюри сохраняет баллы через /jury/save.php, места ставит админ во вкладке «Результаты».
+http_response_code(410);
+header('Content-Type: application/json; charset=utf-8');
+echo json_encode(['status' => 'error', 'message' => 'Этот адрес больше не используется'], JSON_UNESCAPED_UNICODE);

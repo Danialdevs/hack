@@ -85,7 +85,7 @@ include 'includes/header.php';
         <p class="text-gray-400 text-sm">Нет доступных мероприятий</p>
     <?php else: ?>
         <?php foreach ($events as $ev): ?>
-            <a href="register.php?event_id=<?= $ev->id ?>" class="button"><?= htmlspecialchars($ev->title) ?></a>
+            <a href="register.php?event_id=<?= $ev->id ?>" class="button"><?= event_title_html($ev) ?></a>
         <?php endforeach; ?>
     <?php endif; ?>
     <a href="index.php" class="block mt-4 text-gray-500 hover:text-gray-700 text-sm">Назад</a>
@@ -94,7 +94,7 @@ include 'includes/header.php';
 <?php else: ?>
 <div class="bg-white max-w-2xl w-full mx-auto mt-6 p-6 rounded-lg shadow">
     <h2 class="text-xl font-semibold text-center">Регистрация команды</h2>
-    <p class="text-gray-500 text-sm text-center mt-1"><?= htmlspecialchars($event->title) ?></p>
+    <p class="text-gray-500 text-sm text-center mt-1"><?= htmlspecialchars(implode(' / ', array_filter(event_titles($event)))) ?></p>
 
     <?php if ($error): ?>
         <div class="bg-red-100 text-red-700 p-3 rounded-lg mt-4 text-sm"><?= htmlspecialchars($error) ?></div>

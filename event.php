@@ -10,7 +10,11 @@ $team_id = $_GET['team_id'] ?? null;
 ?>
 
 <div class="bg-white w-full mx-auto mt-6 p-6 rounded-lg shadow text-center" style="max-width:95vw">
-    <h3 class="text-xl font-semibold"><?= $event->title ?></h3>
+    <?php [$titleMain, $titleSecond] = event_titles($event); ?>
+    <h3 class="text-xl font-semibold"><?= htmlspecialchars($titleMain) ?></h3>
+    <?php if ($titleSecond !== ''): ?>
+        <p class="text-gray-500 font-medium"><?= htmlspecialchars($titleSecond) ?></p>
+    <?php endif; ?>
     <?php if (!empty($event->description)): ?>
         <p class="text-gray-600 mt-2 text-sm"><?= nl2br(htmlspecialchars($event->description)) ?></p>
     <?php endif; ?>
@@ -86,6 +90,10 @@ foreach ($teamScores as $ts) {
     $ts->avg_score = $juryCount > 0 ? round($ts->total_score / $juryCount, 1) : 0;
 }
 usort($teamScores, function($a, $b) {
+    // Места, поставленные организатором, идут первыми
+    $pa = (int)($a->place ?? 0); $pb = (int)($b->place ?? 0);
+    if ($pa && $pb) return $pa <=> $pb;
+    if ($pa || $pb) return $pa ? -1 : 1;
     return $b->avg_score <=> $a->avg_score ?: $b->total_score <=> $a->total_score;
 });
 ?>
@@ -129,7 +137,7 @@ usort($teamScores, function($a, $b) {
         <tbody>
             <?php $rank = 0; foreach ($teamScores as $ts): $rank++; ?>
             <tr class="hover:bg-yellow-50 <?= $rank % 2 === 0 ? 'bg-gray-50' : 'bg-white' ?>">
-                <td class="border border-gray-400 p-2 text-center font-bold"><?= $rank ?></td>
+                <td class="border border-gray-400 p-2 text-center font-bold"><?php $pl = (int)($ts->place ?? 0); echo $pl ? ([1 => '🥇 1', 2 => '🥈 2', 3 => '🥉 3'][$pl] ?? $pl) : $rank; ?></td>
                 <td class="border border-gray-400 p-2 font-semibold text-left whitespace-nowrap"><?= htmlspecialchars($ts->name) ?></td>
                 <?php foreach ($juryIdsPublic as $ji => $jid):
                     $juryTotal = 0;

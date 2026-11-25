@@ -51,13 +51,10 @@ if($certificate->type == "team_user"){
 	}
 
 	$mentor = R::findOne("teamuser", "team_id = ? AND role = ?", [$team->id, 'mentor']);
-	if (!$mentor) {
-		die("Ошибка: Ментор не найден.");
-	}
 
 	$placeholders = [
 		"{full_name}" => $team_user->full_name,
-		"{mentor_name}" => $mentor->full_name,
+		"{mentor_name}" => $mentor ? $mentor->full_name : '',
 	];
 }else{
 	$team = R::findOne("teams", "id = ?", [$certificate->team_id]);
@@ -66,13 +63,10 @@ if($certificate->type == "team_user"){
 	}
 
 	$mentor = R::findOne("teamuser", "team_id = ? AND role = ?", [$team->id, 'mentor']);
-	if (!$mentor) {
-		die("Ошибка: Ментор не найден.");
-	}
 	
 	$placeholders = [
 		"{team_name}" => $team->name,
-		"{mentor_name}" => $mentor->full_name,
+		"{mentor_name}" => $mentor ? $mentor->full_name : '',
 	];
 }
 

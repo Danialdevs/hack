@@ -89,87 +89,80 @@ if (isset($_GET['download'])) {
     exit();
 }
 
-require '../includes/header.php';
+require '../includes/organizer_header.php';
+$h = fn($v) => htmlspecialchars((string)$v);
 ?>
 
-<script>document.body.classList.add('reg-list-page');</script>
-<style>
-    .reg-list-page .max-w-4xl { max-width: 100% !important; }
-</style>
-<div class="w-full mx-auto mt-6 px-4 sm:px-8">
-    <nav class="text-sm text-gray-500 mb-4">
-        <a href="/organizer/" class="hover:text-gray-700">Панель</a>
-        <span class="mx-1">/</span>
-        <a href="/organizer/event_detail.php?id=<?= $event_id ?>" class="hover:text-gray-700"><?= htmlspecialchars($event->title) ?></a>
-        <span class="mx-1">/</span>
-        <span class="text-gray-800 font-semibold">Лист регистраций</span>
+<div class="container-fluid px-0">
+    <nav aria-label="breadcrumb" class="d-print-none">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="/organizer/events.php">Хакатоны</a></li>
+            <li class="breadcrumb-item"><a href="/organizer/event_detail.php?id=<?= $event_id ?>"><?= $h(event_titles($event)[0]) ?></a></li>
+            <li class="breadcrumb-item active">Лист участников</li>
+        </ol>
     </nav>
 
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Список участников</h2>
-        <div class="flex gap-2">
-            <?php if (!empty($rows)): ?>
-            <a href="?event=<?= $event_id ?>&download=1" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded transition text-sm">
-                Скачать Word
-            </a>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="me-auto">
+            <h2 class="h4 fw-bold mb-0">Список участников</h2>
+            <div class="text-secondary small"><?= $h($event->title) ?> — <?= count($rows) ?> участников</div>
+        </div>
+        <div class="d-flex gap-2 d-print-none">
+            <?php if ($rows): ?>
+                <a href="?event=<?= $event_id ?>&download=1" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-word"></i> Скачать Word</a>
             <?php endif; ?>
-            <button onclick="window.print()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded transition text-sm">
-                Печать
-            </button>
-            <a href="/organizer/event_detail.php?id=<?= $event_id ?>" class="bg-gray-300 hover:bg-gray-400 text-gray-700 font-bold py-2 px-5 rounded transition text-sm">
-                Назад
-            </a>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Печать</button>
         </div>
     </div>
 
-    <p class="text-gray-500 text-sm mb-4"><?= htmlspecialchars($event->title) ?> &mdash; <?= count($rows) ?> участников</p>
-
-    <?php if (empty($rows)): ?>
-        <div class="bg-white rounded-lg shadow p-8 text-center text-gray-400">
-            Нет одобренных заявок. Одобрите заявки в <a href="/organizer/registrations.php?event=<?= $event_id ?>" class="text-blue-500 underline">разделе регистраций</a>.
-        </div>
+    <?php if (!$rows): ?>
+        <div class="card org-card"><div class="card-body text-center text-secondary py-5">
+            Нет одобренных заявок. Одобрите их в <a href="/organizer/registrations.php?event=<?= $event_id ?>">разделе заявок</a>.
+        </div></div>
     <?php else: ?>
-    <div class="bg-white rounded-lg shadow overflow-hidden overflow-x-auto">
-        <table class="min-w-full text-sm" id="reg-table">
-            <thead class="bg-gray-800 text-white">
-                <tr>
-                    <th class="py-2 px-3 text-center w-10">&numero;</th>
-                    <th class="py-2 px-3 text-left">Ф.И.О. участника</th>
-                    <th class="py-2 px-3 text-left">Район/город, школа</th>
-                    <th class="py-2 px-3 text-center">Дата рождения</th>
-                    <th class="py-2 px-3 text-left">Название команды</th>
-                    <th class="py-2 px-3 text-left">Ф.И.О. руководителя, контакты</th>
-                    <th class="py-2 px-3 text-center w-20">Подпись</th>
-                </tr>
-            </thead>
-            <tbody class="text-gray-700">
-                <?php $n = 0; $prevTeam = ''; foreach ($rows as $r): $n++; ?>
-                <tr class="border-b hover:bg-gray-50 <?= $r['team_name'] !== $prevTeam && $n > 1 ? 'border-t-2 border-t-gray-300' : '' ?>">
-                    <td class="py-2 px-3 text-center"><?= $n ?></td>
-                    <td class="py-2 px-3 font-medium"><?= htmlspecialchars($r['full_name']) ?></td>
-                    <td class="py-2 px-3"><?= htmlspecialchars($r['school']) ?></td>
-                    <td class="py-2 px-3 text-center"><?= htmlspecialchars($r['birth_date']) ?></td>
-                    <td class="py-2 px-3 font-semibold"><?= htmlspecialchars($r['team_name']) ?></td>
-                    <td class="py-2 px-3"><?= htmlspecialchars($r['leader']) ?></td>
-                    <td class="py-2 px-3"></td>
-                </tr>
-                <?php $prevTeam = $r['team_name']; endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+        <div class="card org-card">
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0" id="reg-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:2.5rem">№</th>
+                            <th>Ф.И.О. участника</th>
+                            <th>Район/город, школа</th>
+                            <th class="text-center">Дата рождения</th>
+                            <th>Название команды</th>
+                            <th>Ф.И.О. руководителя, контакты</th>
+                            <th class="text-center" style="width:5rem">Подпись</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php $prevTeam = null; foreach ($rows as $n => $r): ?>
+                            <tr class="<?= $prevTeam !== null && $r['team_name'] !== $prevTeam ? 'team-start' : '' ?>">
+                                <td class="text-center"><?= $n + 1 ?></td>
+                                <td class="fw-semibold"><?= $h($r['full_name']) ?></td>
+                                <td><?= $h($r['school']) ?></td>
+                                <td class="text-center"><?= $h($r['birth_date']) ?></td>
+                                <td class="fw-semibold"><?= $h($r['team_name']) ?></td>
+                                <td><?= $h($r['leader']) ?></td>
+                                <td></td>
+                            </tr>
+                        <?php $prevTeam = $r['team_name']; endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     <?php endif; ?>
 </div>
 
 <style>
+#reg-table tr.team-start td { border-top: 2px solid #adb5bd; }
 @page { size: landscape; margin: 1cm; }
 @media print {
-    body { background: white !important; }
-    .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
-    nav, .flex.gap-2, header, .bg-blue-700, .bg-white.max-w-4xl, main > .bg-white.max-w-4xl, p.text-gray-500 { display: none !important; }
-    h2 { font-size: 14pt !important; margin-bottom: 8pt; }
-    table { font-size: 9pt; }
-    th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff !important; }
+    .org-sidebar-wrap, .org-topbar, footer { display: none !important; }
+    .org-main { margin: 0 !important; }
+    .org-card { box-shadow: none !important; }
+    #reg-table { font-size: 9pt; }
 }
 </style>
 
-<?php require '../includes/footer.php'; ?>
+<?php require '../includes/organizer_footer.php'; ?>

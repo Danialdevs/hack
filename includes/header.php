@@ -39,7 +39,8 @@
 </div>
 
 <div class="bg-blue-700 text-white text-center py-3 max-w-4xl w-full mx-auto rounded-b-lg mt-2 px-4">
-    <p class="text-sm sm:text-base font-medium">Тел: 8-747-644-4055</p>
+    <p class="text-sm sm:text-base font-semibold">Байланыс телефоны: 8-747-644-4055</p>
+    <p class="text-xs sm:text-sm opacity-90">Телефон для связи</p>
 </div>
 
 <main class="flex-1">

@@ -1,215 +1,213 @@
 <?php
 require '../includes/auth.php';
-require '../includes/header.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
+if (!isset($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'admin') {
     header('Location: /organizer/');
     exit();
 }
 
-$success = '';
+$filterEvent = (int)($_GET['event'] ?? 0);
+$filterStatus = in_array($_GET['status'] ?? '', ['pending', 'approved', 'rejected'], true) ? $_GET['status'] : '';
+$selfUrl = '/organizer/registrations.php?' . http_build_query(array_filter(['event' => $filterEvent ?: null, 'status' => $filterStatus ?: null]));
 
-// Approve registration -> create team + members
-if (isset($_GET['approve'])) {
-    $regId = (int)$_GET['approve'];
-    $reg = R::load('registration', $regId);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $flash = null;
+    $reg = R::load('registration', (int)($_POST['id'] ?? 0));
+    if (!csrf_ok()) {
+        $flash = ['danger', 'Сессия устарела, повторите действие.'];
+    } elseif ($reg->id) {
+        switch ($_POST['action'] ?? '') {
+            case 'approve':
+                if ($reg->status === 'pending') {
+                    $team = R::dispense('teams');
+                    $team->name = $reg->team_name;
+                    $team->event_id = $reg->event_id;
+                    $teamId = R::store($team);
 
-    if ($reg->id && $reg->status === 'pending') {
-        // Create team
-        $team = R::dispense('teams');
-        $team->name = $reg->team_name;
-        $team->event_id = $reg->event_id;
-        $teamId = R::store($team);
+                    $leader = R::dispense('teamuser');
+                    $leader->team_id = $teamId;
+                    $leader->full_name = $reg->leader_name;
+                    $leader->role = 'mentor';
+                    $leader->event_id = $reg->event_id;
+                    R::store($leader);
 
-        // Add leader as mentor
-        $leader = R::dispense('teamuser');
-        $leader->team_id = $teamId;
-        $leader->full_name = $reg->leader_name;
-        $leader->role = 'mentor';
-        $leader->event_id = $reg->event_id;
-        R::store($leader);
-
-        // Add members
-        $members = R::findAll('regmember', 'registration_id = ?', [$regId]);
-        foreach ($members as $m) {
-            $tu = R::dispense('teamuser');
-            $tu->team_id = $teamId;
-            $tu->full_name = $m->full_name;
-            $tu->role = 'participant';
-            $tu->event_id = $reg->event_id;
-            R::store($tu);
+                    foreach (R::findAll('regmember', 'registration_id = ?', [$reg->id]) as $m) {
+                        $tu = R::dispense('teamuser');
+                        $tu->team_id = $teamId;
+                        $tu->full_name = $m->full_name;
+                        $tu->role = 'participant';
+                        $tu->event_id = $reg->event_id;
+                        R::store($tu);
+                    }
+                    $reg->status = 'approved';
+                    R::store($reg);
+                    $flash = ['success', 'Заявка одобрена, команда «' . $reg->team_name . '» создана.'];
+                }
+                break;
+            case 'reject':
+                if ($reg->status === 'pending') {
+                    $reg->status = 'rejected';
+                    R::store($reg);
+                    $flash = ['secondary', 'Заявка «' . $reg->team_name . '» отклонена.'];
+                }
+                break;
+            case 'delete':
+                R::exec('DELETE FROM regmember WHERE registration_id = ?', [$reg->id]);
+                R::trash($reg);
+                $flash = ['secondary', 'Заявка удалена.'];
+                break;
         }
+    }
+    if ($flash) $_SESSION['flash'] = $flash;
+    header('Location: ' . $selfUrl);
+    exit();
+}
 
-        $reg->status = 'approved';
-        R::store($reg);
-        $success = 'Заявка одобрена! Команда "' . htmlspecialchars($reg->team_name) . '" создана.';
+$events = R::findAll('events', 'ORDER BY id DESC');
+
+$where = [];
+$params = [];
+if ($filterEvent) { $where[] = 'event_id = ?'; $params[] = $filterEvent; }
+$counts = ['' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0];
+foreach (R::getAll('SELECT status, COUNT(*) c FROM registration' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' GROUP BY status', $params) as $r) {
+    $counts[$r['status']] = (int)$r['c'];
+    $counts[''] += (int)$r['c'];
+}
+if ($filterStatus) { $where[] = 'status = ?'; $params[] = $filterStatus; }
+$registrations = R::findAll('registration', ($where ? implode(' AND ', $where) . ' ' : '') . 'ORDER BY id DESC', $params);
+
+$membersByReg = [];
+if ($registrations) {
+    $ids = array_keys($registrations);
+    foreach (R::findAll('regmember', 'registration_id IN (' . R::genSlots($ids) . ') ORDER BY id', $ids) as $m) {
+        $membersByReg[$m->registration_id][] = $m;
     }
 }
 
-// Reject registration
-if (isset($_GET['reject'])) {
-    $regId = (int)$_GET['reject'];
-    $reg = R::load('registration', $regId);
-    if ($reg->id && $reg->status === 'pending') {
-        $reg->status = 'rejected';
-        R::store($reg);
-        $success = 'Заявка отклонена.';
-    }
-}
+$flash = $_SESSION['flash'] ?? null;
+unset($_SESSION['flash']);
+$h = fn($v) => htmlspecialchars((string)$v);
+$statusInfo = ['pending' => ['warning', 'Ожидает'], 'approved' => ['success', 'Одобрена'], 'rejected' => ['danger', 'Отклонена']];
 
-// Delete registration
-if (isset($_GET['delete'])) {
-    $regId = (int)$_GET['delete'];
-    $reg = R::load('registration', $regId);
-    if ($reg->id) {
-        R::exec('DELETE FROM regmember WHERE registration_id = ?', [$regId]);
-        R::trash($reg);
-        header('Location: /organizer/registrations.php');
-        exit();
-    }
-}
-
-$filterEvent = $_GET['event'] ?? '';
-$events = R::findAll('events');
-
-if ($filterEvent) {
-    $registrations = R::findAll('registration', 'event_id = ? ORDER BY created_at DESC', [$filterEvent]);
-} else {
-    $registrations = R::findAll('registration', 'ORDER BY created_at DESC');
-}
+require '../includes/organizer_header.php';
 ?>
 
-<div class="container mx-auto mt-10 p-5">
-    <div class="flex justify-between items-center mb-6">
-        <h2 class="text-3xl font-bold text-gray-800">Заявки на регистрацию</h2>
-        <a href="/organizer/" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">Назад</a>
+<div class="container-fluid px-0" style="max-width: 1200px;">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="h4 fw-bold mb-0 me-auto">Заявки на регистрацию</h2>
+        <?php if ($filterEvent): ?>
+            <a href="/organizer/event_detail.php?id=<?= $filterEvent ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> К хакатону</a>
+        <?php endif; ?>
     </div>
 
-    <?php if ($success): ?>
-        <div class="bg-green-100 text-green-700 p-3 rounded mb-4"><?= $success ?></div>
+    <?php if ($flash): ?>
+        <div class="alert alert-<?= $h($flash[0]) ?> alert-dismissible fade show">
+            <?= $h($flash[1]) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
     <?php endif; ?>
 
-    <!-- Filter by event -->
-    <div class="bg-white p-4 rounded-lg shadow-md mb-6 flex items-center gap-4 flex-wrap">
-        <span class="font-bold text-gray-700">Фильтр:</span>
-        <a href="registrations.php" class="px-3 py-1 rounded text-sm font-semibold <?= !$filterEvent ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?> transition">
-            Все
-        </a>
-        <?php foreach ($events as $ev): ?>
-            <a href="registrations.php?event=<?= $ev->id ?>" class="px-3 py-1 rounded text-sm font-semibold <?= $filterEvent == $ev->id ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?> transition">
-                <?= htmlspecialchars($ev->title) ?>
-            </a>
-        <?php endforeach; ?>
-
-        <span class="ml-auto text-gray-400 text-sm">Всего: <?= count($registrations) ?></span>
-    </div>
-
-    <?php if (empty($registrations)): ?>
-        <div class="bg-white rounded-lg shadow p-8 text-center text-gray-400">Заявок пока нет</div>
-    <?php else: ?>
-
-    <div class="bg-white rounded-lg shadow overflow-hidden overflow-x-auto">
-        <table class="min-w-full text-sm">
-            <thead class="bg-gray-800 text-white">
-                <tr>
-                    <th class="py-2 px-3 text-left">№</th>
-                    <th class="py-2 px-3 text-left">Команда</th>
-                    <?php if (!$filterEvent): ?>
-                        <th class="py-2 px-3 text-left">Хакатон</th>
-                    <?php endif; ?>
-                    <th class="py-2 px-3 text-left">Школа</th>
-                    <th class="py-2 px-3 text-left">Руководитель</th>
-                    <th class="py-2 px-3 text-center">Уч.</th>
-                    <th class="py-2 px-3 text-center">Статус</th>
-                    <th class="py-2 px-3 text-center">Дата</th>
-                    <th class="py-2 px-3 text-center">Действия</th>
-                </tr>
-            </thead>
-            <tbody class="text-gray-700">
-                <?php $ri = 0; foreach ($registrations as $reg): $ri++;
-                    $regEvent = R::load('events', $reg->event_id);
-                    $members = R::findAll('regmember', 'registration_id = ?', [$reg->id]);
-                    $statusColors = ['pending' => 'bg-yellow-100 text-yellow-800', 'approved' => 'bg-green-100 text-green-800', 'rejected' => 'bg-red-100 text-red-800'];
-                    $statusLabels = ['pending' => 'Ожидает', 'approved' => 'Одобрена', 'rejected' => 'Отклонена'];
-                    $sc = $statusColors[$reg->status] ?? 'bg-gray-100 text-gray-800';
-                    $sl = $statusLabels[$reg->status] ?? $reg->status;
-                ?>
-                <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="document.getElementById('detail-<?= $reg->id ?>').classList.toggle('hidden')">
-                    <td class="py-2 px-3"><?= $ri ?></td>
-                    <td class="py-2 px-3 font-semibold"><?= htmlspecialchars($reg->team_name) ?></td>
-                    <?php if (!$filterEvent): ?>
-                        <td class="py-2 px-3 text-blue-600"><?= htmlspecialchars($regEvent->title ?? '—') ?></td>
-                    <?php endif; ?>
-                    <td class="py-2 px-3"><?= htmlspecialchars($reg->school) ?></td>
-                    <td class="py-2 px-3"><?= htmlspecialchars($reg->leader_name) ?></td>
-                    <td class="py-2 px-3 text-center"><?= count($members) ?></td>
-                    <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold <?= $sc ?>"><?= $sl ?></span></td>
-                    <td class="py-2 px-3 text-center text-xs text-gray-400 whitespace-nowrap"><?= $reg->created_at ?></td>
-                    <td class="py-2 px-3 text-center whitespace-nowrap">
-                        <?php if ($reg->status === 'pending'): ?>
-                            <a href="?approve=<?= $reg->id ?><?= $filterEvent ? '&event=' . $filterEvent : '' ?>" onclick="event.stopPropagation(); return confirm('Одобрить заявку и создать команду?')" class="text-green-600 hover:text-green-800 font-bold mr-1">Одобрить</a>
-                            <a href="?reject=<?= $reg->id ?><?= $filterEvent ? '&event=' . $filterEvent : '' ?>" onclick="event.stopPropagation(); return confirm('Отклонить заявку?')" class="text-red-500 hover:text-red-700 font-bold mr-1">Откл.</a>
-                        <?php endif; ?>
-                        <a href="?delete=<?= $reg->id ?><?= $filterEvent ? '&event=' . $filterEvent : '' ?>" onclick="event.stopPropagation(); return confirm('Удалить заявку навсегда?')" class="text-gray-400 hover:text-gray-600 font-bold">Удалить</a>
-                    </td>
-                </tr>
-                <!-- Expandable detail row -->
-                <tr id="detail-<?= $reg->id ?>" class="hidden">
-                    <td colspan="<?= $filterEvent ? '8' : '9' ?>" class="bg-gray-50 px-4 py-3">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                            <div>
-                                <p class="text-gray-500 mb-1">Руководитель</p>
-                                <p class="font-semibold"><?= htmlspecialchars($reg->leader_name) ?></p>
-                                <p class="text-gray-600"><?= htmlspecialchars($reg->leader_phone) ?></p>
-                                <?php if ($reg->leader_email): ?>
-                                    <p class="text-gray-600"><?= htmlspecialchars($reg->leader_email) ?></p>
-                                <?php endif; ?>
-                            </div>
-                            <div>
-                                <p class="text-gray-500 mb-1">Участники (<?= count($members) ?>)</p>
-                                <?php $mi = 0; foreach ($members as $m): $mi++; ?>
-                                    <p class="py-0.5"><?= $mi ?>. <span class="font-semibold"><?= htmlspecialchars($m->full_name) ?></span>
-                                    <?php if ($m->birth_date): ?><span class="text-gray-400 text-xs ml-1"><?= htmlspecialchars($m->birth_date) ?></span><?php endif; ?></p>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
+    <div class="card org-card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" class="flex-grow-1" style="max-width: 420px">
+                <?php if ($filterStatus): ?><input type="hidden" name="status" value="<?= $h($filterStatus) ?>"><?php endif; ?>
+                <select name="event" class="form-select" onchange="this.form.submit()">
+                    <option value="">Все хакатоны</option>
+                    <?php foreach ($events as $ev): ?>
+                        <option value="<?= (int)$ev->id ?>" <?= $filterEvent === (int)$ev->id ? 'selected' : '' ?>><?= $h(event_titles($ev)[0]) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </form>
+            <div class="btn-group flex-wrap" role="group">
+                <?php foreach (['' => 'Все', 'pending' => 'Ожидают', 'approved' => 'Одобрены', 'rejected' => 'Отклонены'] as $st => $label): ?>
+                    <a href="?<?= http_build_query(array_filter(['event' => $filterEvent ?: null, 'status' => $st ?: null])) ?>"
+                       class="btn btn-sm <?= $filterStatus === $st ? 'btn-primary' : 'btn-outline-primary' ?>">
+                        <?= $label ?> <span class="badge <?= $filterStatus === $st ? 'text-bg-light' : 'text-bg-secondary' ?>"><?= $counts[$st] ?? 0 ?></span>
+                    </a>
                 <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php endif; ?>
-
-    <!-- Registration Links -->
-    <div class="bg-white rounded-lg shadow-md p-5 mt-8">
-        <h3 class="font-bold text-gray-800 mb-3">Ссылки для регистрации</h3>
-        <div class="space-y-2">
-            <?php foreach ($events as $ev): ?>
-                <div class="flex items-center gap-3 bg-gray-50 rounded px-4 py-2">
-                    <span class="font-semibold text-sm"><?= htmlspecialchars($ev->title) ?>:</span>
-                    <code class="text-blue-600 text-sm bg-blue-50 px-2 py-1 rounded flex-1">/register.php?event_id=<?= $ev->id ?></code>
-                    <button onclick="copyLink(this, '/register.php?event_id=<?= $ev->id ?>')" class="text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition">
-                        Копировать
-                    </button>
-                </div>
-            <?php endforeach; ?>
+            </div>
         </div>
     </div>
+
+    <?php if (!$registrations): ?>
+        <div class="card org-card"><div class="card-body text-center text-secondary py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>Заявок нет</div></div>
+    <?php else: ?>
+        <div class="card org-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Команда</th>
+                            <?php if (!$filterEvent): ?><th class="d-none d-lg-table-cell">Хакатон</th><?php endif; ?>
+                            <th class="d-none d-md-table-cell">Школа</th>
+                            <th class="d-none d-md-table-cell">Руководитель</th>
+                            <th class="text-center">Уч.</th>
+                            <th class="text-center">Статус</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($registrations as $reg):
+                            $members = $membersByReg[$reg->id] ?? [];
+                            [$sc, $sl] = $statusInfo[$reg->status] ?? ['secondary', $reg->status];
+                            $regEvent = $filterEvent ? null : ($events[$reg->event_id] ?? null);
+                        ?>
+                            <tr role="button" data-bs-toggle="collapse" data-bs-target="#reg<?= (int)$reg->id ?>">
+                                <td>
+                                    <div class="fw-semibold"><?= $h($reg->team_name) ?></div>
+                                    <div class="small text-secondary"><?= $h($reg->created_at) ?></div>
+                                </td>
+                                <?php if (!$filterEvent): ?><td class="d-none d-lg-table-cell small"><?= $h($regEvent ? event_titles($regEvent)[0] : '—') ?></td><?php endif; ?>
+                                <td class="d-none d-md-table-cell small"><?= $h($reg->school) ?></td>
+                                <td class="d-none d-md-table-cell small"><?= $h($reg->leader_name) ?></td>
+                                <td class="text-center"><?= count($members) ?></td>
+                                <td class="text-center"><span class="badge text-bg-<?= $sc ?>"><?= $h($sl) ?></span></td>
+                                <td class="text-end text-nowrap" onclick="event.stopPropagation()">
+                                    <?php if ($reg->status === 'pending'): ?>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Одобрить заявку и создать команду?')">
+                                            <?= csrf_field() ?><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="<?= (int)$reg->id ?>">
+                                            <button class="btn btn-sm btn-success" title="Одобрить"><i class="bi bi-check-lg"></i><span class="d-none d-xl-inline"> Одобрить</span></button>
+                                        </form>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Отклонить заявку?')">
+                                            <?= csrf_field() ?><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="<?= (int)$reg->id ?>">
+                                            <button class="btn btn-sm btn-outline-warning" title="Отклонить"><i class="bi bi-x-lg"></i></button>
+                                        </form>
+                                    <?php endif; ?>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Удалить заявку навсегда?')">
+                                        <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$reg->id ?>">
+                                        <button class="btn btn-sm btn-outline-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr class="collapse" id="reg<?= (int)$reg->id ?>">
+                                <td colspan="7" class="bg-body-tertiary">
+                                    <div class="row g-3 small py-1">
+                                        <div class="col-md-5">
+                                            <div class="text-secondary">Руководитель</div>
+                                            <div class="fw-semibold"><?= $h($reg->leader_name) ?></div>
+                                            <?php if ($reg->leader_phone): ?><div><i class="bi bi-telephone"></i> <a href="tel:<?= $h($reg->leader_phone) ?>"><?= $h($reg->leader_phone) ?></a></div><?php endif; ?>
+                                            <?php if ($reg->leader_email): ?><div><i class="bi bi-envelope"></i> <?= $h($reg->leader_email) ?></div><?php endif; ?>
+                                            <div class="text-secondary mt-2">Школа</div>
+                                            <div><?= $h($reg->school) ?></div>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <div class="text-secondary">Участники (<?= count($members) ?>)</div>
+                                            <ol class="mb-0 ps-3">
+                                                <?php foreach ($members as $m): ?>
+                                                    <li><span class="fw-semibold"><?= $h($m->full_name) ?></span><?php if ($m->birth_date): ?> <span class="text-secondary"><?= $h($m->birth_date) ?></span><?php endif; ?></li>
+                                                <?php endforeach; ?>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="text-secondary small mt-2">Нажмите на строку, чтобы увидеть участников и контакты.</p>
+    <?php endif; ?>
 </div>
 
-<script>
-function copyLink(btn, path) {
-    var url = window.location.origin + path;
-    navigator.clipboard.writeText(url).then(function() {
-        btn.textContent = 'Скопировано!';
-        btn.className = btn.className.replace('bg-blue-600 hover:bg-blue-700', 'bg-green-600 hover:bg-green-700');
-        setTimeout(function() {
-            btn.textContent = 'Копировать';
-            btn.className = btn.className.replace('bg-green-600 hover:bg-green-700', 'bg-blue-600 hover:bg-blue-700');
-        }, 2000);
-    });
-}
-</script>
-
-<?php require '../includes/footer.php'; ?>
+<?php require '../includes/organizer_footer.php'; ?>
