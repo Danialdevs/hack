@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кітап батыры</title>
+<meta name="claude:search" content="Детская карточная игра про чтение: карту героя книги можно получить только прочитав книгу и ответив на вопросы самого героя в чате. Собранные карты складываются в коллекцию, ими можно сражаться с одноклассниками и подниматься в рейтинге класса. Похоже на коллекционные карточки и автобатлер с книжными персонажами.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE детская игра: яркая, азартная, но понятная учителю и жюри
+   IDEA коллекционная карта-батыр с казахским орнаментом рамки; книга — единственный способ её добыть
+   PICTURE сама игра: полка книг, чат с героем, выпадающая карта, арена двух карт
+   COLOUR бирюза неба (главный), солнечное золото (опора), коралл (акцент), цвета редкости карт
+   TYPE Rubik 800 для заголовков и карт + Nunito для текста
+   LAYOUT шапка с вкладками; на ноутбуке полка слева и чат справа, на телефоне одна колонка */
+:root{color-scheme:light dark;--bg:light-dark(#f3fbfd,#0a161b);--ink:light-dark(#13232a,#eef6f7);--mut:light-dark(#4b616b,#9fb6bf);--sky:light-dark(#00a2c0,#0b5466);--sky2:light-dark(#007f99,#073e4c);--sun:#ffc21a;--cor:light-dark(#e04a28,#ff7d5e);--card:light-dark(#ffffff,#11242b);--line:light-dark(#cde5ea,#23414b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px);font-weight:800}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:700;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+header{background:var(--sky);color:#fff;padding-top:22px}
+.hd{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.hd p{margin:6px 0 0;opacity:.95;max-width:36em}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:var(--sky2);border-radius:14px;padding:8px 14px;line-height:1.1}
+.chip b{display:block;font:800 26px Rubik,sans-serif}
+.chip span{font-size:13px;opacity:.9}
+nav{display:flex;gap:6px;margin-top:18px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border-radius:12px 12px 0 0;padding:0 18px;font-size:16px;white-space:nowrap;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+button{font:800 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px;color:inherit}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+main{padding-block:24px 48px}
+.view[hidden]{display:none}
+.read{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bk{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;display:grid;gap:6px;min-height:0;font-weight:600}
+.bk[aria-pressed=true]{border-color:var(--cor);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor) 25%,transparent)}
+.cover{aspect-ratio:3/4;border-radius:6px 10px 10px 6px;display:grid;align-content:end;padding:8px;color:#fff;font:800 14px/1.1 Rubik,sans-serif;box-shadow:inset 7px 0 0 rgba(0,0,0,.2);position:relative}
+.cover em{position:absolute;top:6px;right:6px;font-style:normal;background:var(--sun);color:#13232a;border-radius:8px;padding:1px 7px;font-size:12px}
+.bk small{font-size:13px;color:var(--mut);line-height:1.2}
+.chat{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-height:520px}
+.ch{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.av{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center}
+.av svg{width:100%;height:100%}
+.ch small{display:block;color:var(--mut);font-size:13px}
+.msgs{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:440px}
+.m{max-width:82%;padding:10px 14px;border-radius:16px;font-size:16px}
+.m.h{background:color-mix(in srgb,var(--sky) 14%,var(--card));border-bottom-left-radius:4px}
+.m.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.m.ok{outline:2px solid #2f9e5a}
+.m.no{outline:2px solid var(--cor)}
+.opts{display:grid;gap:8px;padding:0 18px 18px}
+.opts button{background:var(--bg);border:2px solid var(--line);text-align:left;font-weight:700;padding:10px 14px}
+.opts button:hover{border-color:var(--sky)}
+.prog{display:flex;gap:6px;margin-left:auto}
+.prog i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.prog i.y{background:#2f9e5a}
+.prog i.n{background:var(--cor)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+.card{--rc:#6b8a99;background:var(--card);border:4px solid var(--rc);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px;position:relative;box-shadow:0 6px 0 color-mix(in srgb,var(--rc) 45%,transparent)}
+.ct{display:flex;justify-content:space-between;font:700 12px Rubik,sans-serif;color:var(--rc)}
+.ct .st{color:var(--sun);letter-spacing:1px}
+.art{border-radius:10px;aspect-ratio:5/4;overflow:hidden}
+.art svg{display:block;width:100%;height:100%}
+.cn{font:800 18px/1.1 Rubik,sans-serif;margin-top:4px}
+.card small{color:var(--mut);font-size:13px;line-height:1.2}
+.cs{display:flex;gap:6px;margin-top:4px}
+.cs span{flex:1;background:var(--bg);border-radius:8px;padding:3px 6px;font-size:13px;text-align:center}
+.cs b{display:block;font:800 18px Rubik,sans-serif}
+.ab{font-size:13px;margin:4px 0 0;color:var(--mut);line-height:1.3}
+.card.lock{border-style:dashed;box-shadow:none;opacity:.75}
+.card.lock .art{filter:grayscale(1) brightness(.35)}
+.card.lock .cs,.card.lock .ab{visibility:hidden}
+.lockt{position:absolute;inset:auto 10px 14px 10px;text-align:center;font-weight:800;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(5,20,26,.75);display:grid;place-items:center;z-index:9;padding:16px}
+.ov[hidden]{display:none}
+.drop{display:grid;gap:14px;justify-items:center;text-align:center;color:#fff}
+.drop .card{width:min(260px,72vw);animation:pop .9s cubic-bezier(.2,1.6,.4,1)}
+.drop h2{margin:0;color:var(--sun)}
+@keyframes pop{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.go{background:var(--cor);color:#fff;padding:0 22px}
+.gold{background:var(--sun);color:#13232a}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pick button{background:var(--card);border:2px solid var(--line);font-weight:700}
+.pick button[aria-pressed=true]{border-color:var(--cor);background:color-mix(in srgb,var(--cor) 12%,var(--card))}
+.lbl{font:700 14px Nunito,sans-serif;color:var(--mut);margin:14px 0 6px}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:8px}
+.side{display:grid;gap:8px;justify-items:center}
+.side .card{width:min(220px,100%)}
+.hpb{width:min(220px,100%);height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.hpb i{display:block;height:100%;background:#2f9e5a;transition:width .35s}
+.hpn{font:800 15px Rubik,sans-serif;font-variant-numeric:tabular-nums}
+.vs{font:800 34px Rubik,sans-serif;color:var(--cor)}
+.hit{animation:hit .35s}
+@keyframes hit{25%{transform:translateX(-8px) rotate(-3deg)}75%{transform:translateX(8px) rotate(3deg)}}
+.blog{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:4px;font-size:15px;max-height:220px;overflow-y:auto}
+.res{font:800 22px Rubik,sans-serif;margin-top:12px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{background:color-mix(in srgb,var(--sun) 22%,var(--card));font-weight:800}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.hw{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:start}
+.hw>div:first-child p,.hw li{font-size:17px;max-width:38em}
+.hw h3{font-size:20px;margin:22px 0 6px}
+.hw .lead{font-size:19px;margin:0}
+.hw ol{padding-left:22px;margin:0}
+.hw li{margin:4px 0}
+.hwc{position:relative;height:420px;overflow:clip;overflow-clip-margin:12px}
+.hwc .card{position:absolute;width:200px}
+.hwc .card:nth-child(1){left:6%;top:30px;transform:rotate(-10deg)}
+.hwc .card:nth-child(2){left:34%;top:0;transform:rotate(3deg);z-index:2}
+.hwc .card:nth-child(3){right:2%;top:50px;transform:rotate(12deg)}
+@media(max-width:860px){.read,.hw{grid-template-columns:minmax(0,1fr)}.hwc{order:-1;height:350px}.hwc .card{width:140px}.hwc .card:nth-child(2){left:calc(50% - 70px)}}
+@media(max-width:600px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bk{padding:6px}.bk small{display:none}.arena{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vs{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cn{font-size:16px}.chip b{font-size:22px}th,td{padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){.drop .card,.hit{animation:none}.hpb i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="hd">
+   <div>
+    <h1>Кітап батыры</h1>
+    <p>Карту героя нельзя купить. Прочитай книгу, ответь герою на его вопросы — и он твой.</p>
+   </div>
+   <div class="chips" id="chips"></div>
+  </div>
+  <nav role="tablist" id="nav">
+   <button role="tab" data-v="how" aria-selected="false">Как играть</button>
+   <button role="tab" data-v="read" aria-selected="true">Получить карту</button>
+   <button role="tab" data-v="coll" aria-selected="false">Коллекция</button>
+   <button role="tab" data-v="fight" aria-selected="false">Битва</button>
+   <button role="tab" data-v="top" aria-selected="false">Рейтинг класса</button>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="view how" id="v-how" hidden>
+  <div class="hw">
+   <div>
+    <h2>Привет, читатель!</h2>
+    <p class="lead">Это игра, в которой самые сильные карты нельзя купить, выиграть или выпросить у друга. Их можно только прочитать.</p>
+    <h3>Как получить карту</h3>
+    <ol>
+     <li>Прочитай книгу из списка.</li>
+     <li>Нажми на неё, и в чат к тебе придёт её герой.</li>
+     <li>Он задаст три вопроса про свою историю. Ответишь хотя бы на два, и герой отдаст тебе свою карту. Ответишь на все три, и у карты будет три звезды: она станет сильнее.</li>
+    </ol>
+    <h3>Какие бывают карты</h3>
+    <p>Чем толще и интереснее книга, тем реже карта: обычная, редкая, эпическая и легендарная. Бильбо из «Хоббита» — легендарный. Сможешь его добыть?</p>
+    <h3>Битва на перемене</h3>
+    <p>Выбери своего батыра и соперника из класса. У каждого героя своя суперсила: Ер Төстік на коне Шалқұйрық всегда бьёт первым, Бильбо надевает кольцо и исчезает, а Винни-Пух лечится мёдом. За победу ты получишь 25 кубков, за поражение потеряешь 10.</p>
+    <h3>Только честно</h3>
+    <p>Подсмотреть ответы не получится: вопросы каждый раз другие, а свою книгу герой помнит лучше всех. Не вышло? Дочитай и возвращайся. Герой подождёт.</p>
+    <p style="margin-top:20px"><button class="go" data-v="read">Выбрать первую книгу</button></p>
+   </div>
+   <div class="hwc" id="howCards"></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-read" hidden>
+  <div class="read">
+   <div>
+    <h2>Какую книгу ты прочитал?</h2>
+    <div class="shelf" id="shelf"></div>
+   </div>
+   <div class="chat">
+    <div class="ch"><div class="av" id="av"></div><div><b id="hn"></b><small id="hbk"></small></div><div class="prog" id="prog"></div></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="opts" id="opts"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-coll" hidden>
+  <h2 id="collT">Моя коллекция</h2>
+  <div class="cards" id="cards"></div>
+  <p class="note">Звёзды — сколько вопросов героя ты угадал. С тремя звёздами карта сильнее; пройди проверку ещё раз, чтобы улучшить её.</p>
+ </section>
+
+ <section class="view" id="v-fight" hidden>
+  <h2>Битва на перемене</h2>
+  <div class="lbl">Твой батыр</div>
+  <div class="pick" id="myPick"></div>
+  <div class="lbl">Соперник из класса</div>
+  <div class="pick" id="opPick"></div>
+  <div class="arena">
+   <div class="side" id="sideA"></div>
+   <div class="vs">VS</div>
+   <div class="side" id="sideB"></div>
+  </div>
+  <p style="margin:14px 0 0"><button class="go" id="fightBtn">В бой!</button></p>
+  <div class="res" id="res" aria-live="polite"></div>
+  <ul class="blog" id="blog"></ul>
+ </section>
+
+ <section class="view" id="v-top" hidden>
+  <h2>Рейтинг 3 «Б»</h2>
+  <table><thead><tr><th>Место</th><th>Ученик</th><th class="n">Карт</th><th class="n">Кубков</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="note">Одноклассники и их результаты — пример для демонстрации. Прогресс хранится только в этом браузере.</p>
+ </section>
+</main>
+
+<div class="ov" id="ov" hidden><div class="drop"><h2>Новая карта!</h2><div id="dropCard"></div><button class="gold" id="dropOk">В коллекцию</button></div></div>
+
+<script>
+{
+const ART={
+tostik:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#0f93ae"/><circle cx="78" cy="18" r="10" fill="#ffc21a"/><path d="M0 62Q30 50 60 60T100 56V80H0Z" fill="#0b6f84"/><path d="M50 8L56 50H44Z" fill="#e8f1f3"/><path d="M50 8L56 50H50Z" fill="#b9cdd2"/><rect x="36" y="50" width="28" height="6" rx="3" fill="#ffc21a"/><rect x="46.5" y="56" width="7" height="14" rx="2" fill="#8a5a2b"/><circle cx="50" cy="73" r="4" fill="#ffc21a"/><path d="M14 30q6-10 12 0q-6 4-12 0M74 40q6-10 12 0q-6 4-12 0" fill="none" stroke="#7fd3e3" stroke-width="2.5"/></svg>`,
+prince:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#24456e"/><g fill="#fff"><circle cx="12" cy="12" r="1.5"/><circle cx="30" cy="24" r="1"/><circle cx="84" cy="10" r="1.5"/><circle cx="66" cy="20" r="1"/><circle cx="90" cy="34" r="1"/></g><circle cx="50" cy="86" r="34" fill="#f2c14e"/><path d="M16 70a34 34 0 0 1 20-26" stroke="#ffe08a" stroke-width="4" fill="none"/><path d="M62 56v-16" stroke="#2f9e5a" stroke-width="3"/><path d="M62 48q6-4 8 0" stroke="#2f9e5a" stroke-width="3" fill="none"/><circle cx="62" cy="38" r="6" fill="#e04a28"/><circle cx="60" cy="36" r="2" fill="#ff8a6e"/><path d="M38 57v-14" stroke="#ffc21a" stroke-width="6" stroke-linecap="round"/><circle cx="38" cy="36" r="5" fill="#ffd9a8"/><path d="M33 33q5-7 10 0" fill="#ffc21a"/><path d="M42 44l10-4" stroke="#ffe08a" stroke-width="3"/></svg>`,
+silver:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#c2417a"/><path d="M0 58Q25 50 50 58T100 56V80H0Z" fill="#1b6f8a"/><path d="M0 66Q25 60 50 66T100 64V80H0Z" fill="#0f5870"/><rect x="28" y="34" width="44" height="26" rx="3" fill="#8a5a2b"/><path d="M28 36q22-20 44 0" fill="#a86d35"/><rect x="28" y="40" width="44" height="4" fill="#ffc21a"/><rect x="46" y="40" width="8" height="10" rx="2" fill="#ffc21a"/><circle cx="36" cy="32" r="4" fill="#ffc21a"/><circle cx="44" cy="29" r="4" fill="#ffd95a"/><circle cx="57" cy="30" r="4" fill="#ffc21a"/><path d="M76 20q8-6 10 4q-4 8-10 4z" fill="#2f9e5a"/><path d="M84 18l6-2-4 5z" fill="#ffc21a"/><circle cx="81" cy="20" r="1.3" fill="#13232a"/><path d="M78 28l-2 12" stroke="#e04a28" stroke-width="3"/></svg>`,
+bilbo:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#2f6b4f"/><path d="M0 80L40 22L62 50L74 36L100 70V80Z" fill="#1e4a37"/><path d="M40 22L48 34L40 32L34 36Z" fill="#e8f1f3"/><circle cx="50" cy="52" r="17" fill="none" stroke="#ffc21a" stroke-width="7"/><circle cx="50" cy="52" r="17" fill="none" stroke="#fff3b0" stroke-width="2" stroke-dasharray="10 30"/><circle cx="50" cy="52" r="26" fill="none" stroke="#ffc21a" stroke-opacity=".3" stroke-width="2"/></svg>`,
+pooh:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#d99a00"/><circle cx="18" cy="16" r="20" fill="#e8ad1a"/><path d="M30 34q20-8 40 0l4 6q4 22-10 34H36Q22 62 26 40Z" fill="#a8622c"/><path d="M30 34q20-8 40 0" fill="none" stroke="#7a4520" stroke-width="4"/><rect x="34" y="46" width="32" height="12" rx="3" fill="#fff4d6"/><path d="M40 52h20" stroke="#a8622c" stroke-width="3"/><path d="M44 32q2 12-2 18q-3 4 0 6" fill="none" stroke="#ffc21a" stroke-width="5" stroke-linecap="round"/><g fill="#13232a"><ellipse cx="80" cy="22" rx="4" ry="3"/><ellipse cx="80" cy="22" rx="1.5" ry="3" fill="#ffc21a"/></g><path d="M77 18l-3-4M83 18l3-4" stroke="#fff" stroke-width="1.5"/></svg>`,
+deniska:`<svg viewBox="0 0 100 80"><rect width="100" height="80" fill="#7a5cc4"/><rect x="8" y="8" width="30" height="34" rx="2" fill="#bcd8ff"/><path d="M23 8v34M8 25h30" stroke="#fff" stroke-width="3"/><path d="M42 18q8 10 6 24" stroke="#fff" stroke-width="3" stroke-dasharray="3 5" fill="none"/><ellipse cx="60" cy="62" rx="28" ry="6" fill="#3b2a1a"/><path d="M42 62q0-20 18-20t18 20z" fill="#5a3f26"/><path d="M46 46q6-8 14-6q10 0 14 8q-6-4-10 0q-6-6-10 0q-4-4-8-2z" fill="#fffbea"/><circle cx="66" cy="44" r="3" fill="#fffbea"/><circle cx="54" cy="45" r="2.5" fill="#fffbea"/></svg>`
+};
+const B=[
+{id:"tostik",hero:"Ер Төстік",book:"Ер Төстік",author:"Казахская народная сказка",rar:1,atk:24,hp:110,ab:"first",abT:"Шалқұйрық: всегда бьёт первым",col:"#0f93ae",
+ hi:"Сәлем, батыр! Я Ер Төстік. Говоришь, прочитал про меня? Тогда ответь на три вопроса.",
+ q:[["Как звали моего верного коня?",["Шалқұйрық","Тайбурыл","Акбозат"]],["Как звали мою жену?",["Кенжекей","Баян","Қыз Жібек"]],["Как звали моего отца?",["Ерназар","Кобланды","Алпамыс"]],["Куда я попал в своём путешествии?",["В подземное царство","На Луну","На дно моря"]]]},
+{id:"prince",hero:"Маленький принц",book:"Маленький принц",author:"Антуан де Сент-Экзюпери",rar:1,atk:18,hp:100,ab:"ramp",abT:"Роза: +4 к атаке каждый ход",col:"#24456e",
+ hi:"Здравствуй. Нарисуй мне барашка… Ой, нет. Лучше расскажи, что ты помнишь о моём путешествии.",
+ q:[["С какого астероида я прилетел?",["B-612","Б-52","Альфа-7"]],["Какой цветок жил на моей планете?",["Роза","Тюльпан","Ромашка"]],["Что сказал мне Лис?",["Зорко одно лишь сердце","Кто рано встаёт, тому Бог подаёт","Тише едешь — дальше будешь"]],["Где я встретил лётчика?",["В пустыне Сахара","В густом лесу","В большом городе"]],["Какие ростки я выпалывал, чтобы они не разорвали планету?",["Баобабы","Дубы","Пальмы"]]]},
+{id:"silver",hero:"Джон Сильвер",book:"Остров сокровищ",author:"Роберт Стивенсон",rar:2,atk:30,hp:130,ab:"crit",abT:"Абордаж: 30% шанс двойного удара",col:"#c2417a",
+ hi:"Тысяча чертей! Перед тобой Долговязый Джон Сильвер. А ну, юнга, докажи, что читал про наш остров!",
+ q:[["Как зовут юнгу, который рассказывает эту историю?",["Джим Хокинс","Том Сойер","Робинзон Крузо"]],["Что кричит мой попугай Капитан Флинт?",["Пиастры!","Полундра!","Карамба!"]],["Как называлась наша шхуна?",["Испаньола","Чёрная жемчужина","Наутилус"]],["Кого Джим встретил на острове?",["Бена Ганна","Пятницу","Капитана Немо"]],["Где нашлась карта острова?",["В сундуке Билли Бонса","В бутылке в море","В старой пещере"]]]},
+{id:"bilbo",hero:"Бильбо Бэггинс",book:"Хоббит",author:"Джон Р. Р. Толкин",rar:3,atk:26,hp:150,ab:"dodge",abT:"Кольцо: 35% шанс стать невидимым",col:"#2f6b4f",
+ hi:"Доброе утро! Хотя… что значит «доброе»? Проверим, читал ли ты о моём путешествии туда и обратно.",
+ q:[["Какой дракон охранял сокровища Одинокой горы?",["Смауг","Горыныч","Беззубик"]],["Сколько гномов пошли со мной в поход?",["Тринадцать","Семь","Двенадцать"]],["С кем я играл в загадки в тёмной пещере?",["С Голлумом","С Гэндальфом","С троллями"]],["Что я нашёл в пещере?",["Волшебное кольцо","Меч короля","Карту сокровищ"]],["Как зовут волшебника, который втянул меня в приключение?",["Гэндальф","Мерлин","Саруман"]]]},
+{id:"pooh",hero:"Винни-Пух",book:"Винни-Пух и все-все-все",author:"Алан Милн, пересказ Бориса Заходера",rar:0,atk:14,hp:120,ab:"heal",abT:"Мёд: +8 жизни каждый ход",col:"#d99a00",
+ hi:"Привет! Это я, Винни-Пух. Самое время подкрепиться… но сначала вопросы!",
+ q:[["Почему я застрял в норе у Кролика?",["Слишком много съел","Крепко заснул","Зацепился шляпой"]],["Что потерял ослик Иа-Иа?",["Хвост","Колокольчик","Шарик"]],["Что случилось с шариком, который Пятачок нёс Иа?",["Лопнул","Улетел в небо","Стал синим"]],["Как зовут мальчика, моего лучшего друга?",["Кристофер Робин","Питер Пэн","Малыш"]]]},
+{id:"deniska",hero:"Дениска Кораблёв",book:"Денискины рассказы",author:"Виктор Драгунский",rar:0,atk:16,hp:100,ab:"ramp",abT:"Выдумщик: +4 к атаке каждый ход",col:"#7a5cc4",
+ hi:"Здорово! Я Дениска. Только чур — отвечать честно, а то тайное станет явным!",
+ q:[["Как зовут моего лучшего друга?",["Мишка","Петька","Вовка"]],["Куда я выбросил манную кашу?",["В окно, прямо на шляпу прохожему","В мусорное ведро","Отдал коту"]],["Кого я хотел сделать боксёрской грушей в «Друге детства»?",["Плюшевого мишку","Диванную подушку","Старый мяч"]],["Какая у меня фамилия?",["Кораблёв","Гаврилов","Синичкин"]]]}
+];
+const BY=Object.fromEntries(B.map(b=>[b.id,b]));
+const RAR=[["Обычная","#6b8a99"],["Редкая","#0f93ae"],["Эпическая","#e04a28"],["Легендарная","#d99a00"]];
+const CLASS=[["Арман","silver",3,260,4],["Томирис","bilbo",2,215,3],["Мирас","tostik",3,170,3],["Сабина","prince",3,140,2],["Даниял","pooh",2,90,2],["Айбек","deniska",3,60,1]];
+const OK=["Верно!","Точно, так и было!","Молодец, вижу — читал!"],NO=["Нет, было не так.","Хм, не помню такого…","Мимо! В книге было по-другому."];
+const KEY="kb-v1",$=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const stats=(b,s)=>{const m=s===3?1:.85;return{atk:Math.round(b.atk*m),hp:Math.round(b.hp*m)}};
+let S,Q,view="read",me="pooh",op=0,busy=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function card(b,s,lock){const r=RAR[b.rar],t=stats(b,s||3);
+ return`<div class="card${lock?" lock":""}" style="--rc:${r[1]}"><div class="ct"><span>${r[0]}</span><span class="st">${lock?"":"★".repeat(s)+"☆".repeat(3-s)}</span></div><div class="art">${ART[b.id]}</div><div class="cn">${b.hero}</div><small>${b.book}</small><div class="cs"><span>Атака<b>${t.atk}</b></span><span>Жизни<b>${t.hp}</b></span></div><p class="ab">${b.abT}</p>${lock?`<div class="lockt">Прочитай «${b.book}»</div>`:""}</div>`}
+
+function startQuiz(id){const b=BY[id];const qs=shuf(b.q.map((_,i)=>i)).slice(0,3);
+ Q={id,qs,i:0,res:[],msgs:[["h",b.hi]],opts:null,end:false};askNext()}
+function askNext(){const b=BY[Q.id];const q=b.q[Q.qs[Q.i]];Q.msgs.push(["h",`Вопрос ${Q.i+1} из 3. ${q[0]}`]);Q.opts=shuf(q[1])}
+function answer(t){const b=BY[Q.id],q=b.q[Q.qs[Q.i]],ok=t===q[1][0];Q.msgs.push(["me",t,ok?"ok":"no"]);Q.res.push(ok);Q.msgs.push(["h",ok?pick(OK):pick(NO)]);Q.i++;
+ if(Q.i<3){askNext();renderRead();return}
+ Q.opts=null;Q.end=true;const r=Q.res.filter(Boolean).length;
+ if(r>=2){const prev=S.own[Q.id]||0;Q.msgs.push(["h",r===3?"Три из трёх! Ты настоящий читатель. Держи мою карту — со всеми звёздами.":"Два из трёх — ты и правда читал. Держи мою карту! Ответишь на все три — станет сильнее."]);
+  if(r>prev){S.own[Q.id]=r;save();renderRead();showDrop(Q.id,r);return}
+  Q.msgs.push(["h","Эта карта у тебя уже есть, и не слабее. Попробуй другую книгу!"])}
+ else Q.msgs.push(["h","Похоже, ты прочитал не всё. Дочитай и возвращайся — я подожду."]);
+ renderRead()}
+
+function renderTop(){const n=Object.keys(S.own).length;
+ $("chips").innerHTML=`<div class="chip"><b>${n} из ${B.length}</b><span>карт собрано</span></div><div class="chip"><b>${S.cups}</b><span>кубков</span></div>`}
+function renderRead(){const b=BY[Q.id];
+ $("shelf").innerHTML=B.map(x=>`<button class="bk" data-book="${x.id}" aria-pressed="${x.id===Q.id}"><div class="cover" style="background:${x.col}">${S.own[x.id]?`<em>${"★".repeat(S.own[x.id])}</em>`:""}${x.book}</div><small>${x.author}</small></button>`).join("");
+ $("av").innerHTML=ART[b.id];$("av").style.background=b.col;$("hn").textContent=b.hero;$("hbk").textContent=`«${b.book}» · ${RAR[b.rar][0].toLowerCase()} карта`;
+ $("prog").innerHTML=[0,1,2].map(i=>`<i class="${Q.res[i]===true?"y":Q.res[i]===false?"n":""}"></i>`).join("");
+ $("msgs").innerHTML=Q.msgs.map(m=>`<div class="m ${m[0]}${m[2]?" "+m[2]:""}">${m[1]}</div>`).join("");
+ $("msgs").scrollTop=1e6;
+ $("opts").innerHTML=Q.opts?Q.opts.map(o=>`<button data-ans="${o}">${o}</button>`).join(""):`<button class="go" data-again="1">${Q.res.filter(Boolean).length>=2?"Пройти проверку ещё раз":"Попробовать снова"}</button>`;
+ renderTop()}
+function renderColl(){const n=Object.keys(S.own).length;$("collT").textContent=`Моя коллекция: ${n} из ${B.length}`;
+ $("cards").innerHTML=[...B].sort((a,b)=>(S.own[b.id]?1:0)-(S.own[a.id]?1:0)||b.rar-a.rar).map(b=>card(b,S.own[b.id]||0,!S.own[b.id])).join("")}
+
+let fA,fB;
+function renderFight(){const mine=B.filter(b=>S.own[b.id]);if(!S.own[me])me=mine[0]?.id;
+ $("myPick").innerHTML=mine.length?mine.map(b=>`<button data-me="${b.id}" aria-pressed="${b.id===me}">${b.hero}</button>`).join(""):"<span class='note'>Сначала получи хотя бы одну карту.</span>";
+ $("opPick").innerHTML=CLASS.map((c,i)=>`<button data-op="${i}" aria-pressed="${i===op}">${c[0]}: ${BY[c[1]].hero}</button>`).join("");
+ if(!busy)setupSides()}
+function setupSides(){const c=CLASS[op];
+ fA=me?{b:BY[me],s:S.own[me],...stats(BY[me],S.own[me])}:null;fB={b:BY[c[1]],s:c[2],...stats(BY[c[1]],c[2])};
+ if(fA)fA.max=fA.hp;fB.max=fB.hp;
+ $("sideA").innerHTML=fA?side(fA,"a","Ты"):"";$("sideB").innerHTML=side(fB,"b",c[0]);$("fightBtn").disabled=!fA}
+function side(f,k,who){return`<div class="hpn">${who}</div><div id="c${k}">${card(f.b,f.s)}</div><div class="hpb"><i id="h${k}" style="width:100%"></i></div><div class="hpn" id="n${k}">${f.hp} / ${f.max}</div>`}
+function sim(){const a={...fA,hp:fA.max,atk:fA.atk,n:"Ты"},b={...fB,hp:fB.max,atk:fB.atk,n:CLASS[op][0]},ev=[];
+ let cur=b.b.ab==="first"&&a.b.ab!=="first"?b:a,oth=cur===a?b:a;
+ for(let t=0;t<40&&a.hp>0&&b.hp>0;t++){
+  if(cur.b.ab==="heal"&&cur.hp<cur.max){const h=Math.min(8,cur.max-cur.hp);cur.hp+=h;ev.push({k:cur===a?"a":"b",txt:`${cur.b.hero} ест мёд: +${h} жизни`,a:a.hp,b:b.hp})}
+  let d=cur.atk+Math.floor(Math.random()*7)-3,txt;
+  if(oth.b.ab==="dodge"&&Math.random()<.35){d=0;txt=`${oth.b.hero} надел кольцо и увернулся!`}
+  else{if(cur.b.ab==="crit"&&Math.random()<.3){d*=2;txt=`${cur.b.hero}: абордаж! −${d}`}else txt=`${cur.b.hero} бьёт: −${d}`;oth.hp=Math.max(0,oth.hp-d)}
+  if(cur.b.ab==="ramp")cur.atk+=4;
+  ev.push({k:oth===a?"a":"b",hit:d>0,txt,a:a.hp,b:b.hp});[cur,oth]=[oth,cur]}
+ return{ev,win:a.hp>0&&(b.hp<=0||a.hp/a.max>=b.hp/b.max)}}
+function fight(){if(busy||!fA)return;busy=true;setupSides();$("res").textContent="";$("blog").innerHTML="";$("fightBtn").disabled=true;
+ const r=sim(),fast=matchMedia("(prefers-reduced-motion: reduce)").matches;let i=0;
+ const step=()=>{if(i>=r.ev.length){const d=r.win?25:-10;S.cups=Math.max(0,S.cups+d);save();renderTop();
+   $("res").textContent=r.win?`Победа! +25 кубков`:`Поражение. −10 кубков. Прочитай ещё книгу — и карта станет сильнее!`;busy=false;$("fightBtn").disabled=false;return}
+  const e=r.ev[i++];$("ha").style.width=e.a/fA.max*100+"%";$("hb").style.width=e.b/fB.max*100+"%";$("na").textContent=`${e.a} / ${fA.max}`;$("nb").textContent=`${e.b} / ${fB.max}`;
+  if(e.hit){const el=$("c"+e.k);el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit")}
+  const li=document.createElement("li");li.textContent=e.txt;$("blog").prepend(li);setTimeout(step,fast?120:650)};step()}
+
+function renderTopT(){const n=Object.keys(S.own).length;
+ const rows=[...CLASS.map(c=>[c[0],c[4],c[3],0]),["Әлия (ты)",n,S.cups,1]].sort((a,b)=>b[2]-a[2]);
+ $("tb").innerHTML=rows.map((r,i)=>`<tr class="${r[3]?"me":""}"><td>${i+1}</td><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")}
+
+function showDrop(id,s){$("dropCard").innerHTML=card(BY[id],s);$("ov").hidden=false;$("dropOk").focus()}
+function show(v){view=v;document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+ document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+ if(v==="how"){$("howCards").innerHTML=["tostik","bilbo","silver"].map(id=>card(BY[id],3)).join("");renderTop()}
+ if(v==="read")renderRead();if(v==="coll")renderColl();if(v==="fight")renderFight();if(v==="top")renderTopT()}
+
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+ if(d.v)show(d.v);
+ else if(d.book){if(!busy){startQuiz(d.book);renderRead()}}
+ else if(d.ans!==undefined)answer(d.ans);
+ else if(d.again){startQuiz(Q.id);renderRead()}
+ else if(d.me&&!busy){me=d.me;renderFight()}
+ else if(d.op&&!busy){op=+d.op;renderFight()}
+ else if(t.id==="fightBtn")fight();
+ else if(t.id==="dropOk"){$("ov").hidden=true}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("ov").hidden=true});
+
+function start(d){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ S=d&&d.own?d:(saved&&saved.own?saved:{own:{pooh:3,deniska:2,tostik:3},cups:120});
+ startQuiz("prince");show(saved||(d&&d.own)?"read":"how")}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
